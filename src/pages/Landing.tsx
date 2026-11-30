@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import './landing.css';
+import { persianAppInstallUrl } from '../lib/install';
 
 // Public front door of tichikids.ir: pick a subject. Only the Persian app lives in this codebase.
 // Math and Kangaroo are "soon" until they are hosted on this domain: the air-gap guard
@@ -24,6 +25,17 @@ const SUBJECTS: Subject[] = [
 const Landing: React.FC = () => {
   const navigate = useNavigate();
   const [soonKey, setSoonKey] = React.useState<string | null>(null);
+  const [soonInstallKey, setSoonInstallKey] = React.useState<string | null>(null);
+
+  // Each subject installs as its own app. Persian lives on tichi.<domain> (separate origin = separate app),
+  // where ?install=1 opens the install dialog. The others have nothing to install until they open.
+  const install = (s: Subject) => {
+    if (s.key === 'persian') window.location.href = persianAppInstallUrl();
+    else {
+      setSoonInstallKey(s.key);
+      window.setTimeout(() => setSoonInstallKey((k) => (k === s.key ? null : k)), 2200);
+    }
+  };
 
   const open = (s: Subject) => {
     if (s.action.kind === 'route') navigate(s.action.to);
@@ -54,8 +66,8 @@ const Landing: React.FC = () => {
         <h2 className="tichi-section-title">درس مورد علاقه‌ات رو انتخاب کن</h2>
         <nav className="tichi-grid" aria-label="انتخاب درس">
           {SUBJECTS.map((s) => (
+            <div key={s.key} className="tichi-cell">
             <button
-              key={s.key}
               type="button"
               onClick={() => open(s)}
               className={`tichi-card ${s.key === 'persian' ? '' : s.key}`}
@@ -68,6 +80,11 @@ const Landing: React.FC = () => {
               {s.action.kind === 'soon' && <span className="tichi-soon">به‌زودی</span>}
               {soonKey === s.key && <span role="status" className="tichi-toast">این بخش به‌زودی باز می‌شود</span>}
             </button>
+            <button type="button" onClick={() => install(s)} className={`tichi-install ${s.key === 'persian' ? '' : s.key}`}>
+              <span aria-hidden="true">⬇</span> نصب برنامه
+              {soonInstallKey === s.key && <span role="status" className="tichi-toast">وقتی این بخش باز شد، می‌تونی نصبش کنی</span>}
+            </button>
+            </div>
           ))}
         </nav>
       </main>

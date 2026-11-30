@@ -15,6 +15,7 @@ import '@fontsource/vazirmatn/latin-700.css';
 import '@fontsource/vazirmatn/arabic-800.css';
 import '@fontsource/vazirmatn/latin-800.css';
 import './index.css';
+import './lib/install'; // start listening for the browser's install event as early as possible
 import App from './App';
 
 // build: 2026-06-23

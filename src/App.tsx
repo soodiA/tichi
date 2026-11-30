@@ -15,6 +15,7 @@ import Leaderboard from './pages/Leaderboard';
 import { useStore } from './store/useStore';
 import { syncProfileToCloud } from './lib/sync';
 import { LEADERBOARD_ENABLED } from './lib/features';
+import InstallSheet from './components/InstallSheet';
 
 // Admin/editor/recorder pages are only for the owners; load them on demand so kids don't download them.
 const PathEditor = React.lazy(() => import('./pages/PathEditor'));
@@ -162,6 +163,7 @@ const App: React.FC = () => {
         </React.Suspense>
       </AnimatePresence>
       <BottomNav />
+      {IS_APP_HOST && <InstallSheet />}
     </div>
   );
 };
