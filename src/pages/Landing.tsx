@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import './landing.css';
-import { persianAppInstallUrl } from '../lib/install';
+import { persianAppInstallUrl, sisterAppUrl } from '../lib/install';
 
 // Public front door of tichikids.ir: pick a subject. Only the Persian app lives in this codebase.
 // Math and Kangaroo are "soon" until they are hosted on this domain: the air-gap guard
@@ -19,7 +19,8 @@ interface Subject {
 const SUBJECTS: Subject[] = [
   { key: 'persian', title: 'فارسی اول دبستان', hint: 'حروف، کلمه‌ها و داستان‌ها', img: '/landing/persian.png', action: { kind: 'route', to: '/start' } },
   { key: 'math', title: 'ریاضی اول دبستان', hint: 'عددها، شکل‌ها و بازی با ریاضی', img: '/landing/math.png', action: { kind: 'soon' } },
-  { key: 'kangaroo', title: 'کانگورو', hint: 'معماها و چالش‌های ریاضی', img: '/landing/kangaroo.png', action: { kind: 'soon' } },
+  // Kangaroo is the Lumio app, served on lumio.<this domain> (built at runtime so no other host is hard-coded).
+  { key: 'kangaroo', title: 'کانگورو', hint: 'معماها و چالش‌های ریاضی', img: '/landing/kangaroo.png', action: { kind: 'link', href: sisterAppUrl('lumio') } },
 ];
 
 const Landing: React.FC = () => {
@@ -28,9 +29,10 @@ const Landing: React.FC = () => {
   const [soonInstallKey, setSoonInstallKey] = React.useState<string | null>(null);
 
   // Each subject installs as its own app. Persian lives on tichi.<domain> (separate origin = separate app),
-  // where ?install=1 opens the install dialog. The others have nothing to install until they open.
+  // where ?install=1 opens the install dialog; Kangaroo (Lumio) does the same on its own host. Math has nothing to install yet.
   const install = (s: Subject) => {
     if (s.key === 'persian') window.location.href = persianAppInstallUrl();
+    else if (s.action.kind === 'link') window.location.href = `${s.action.href}?install=1`;
     else {
       setSoonInstallKey(s.key);
       window.setTimeout(() => setSoonInstallKey((k) => (k === s.key ? null : k)), 2200);

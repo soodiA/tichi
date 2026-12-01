@@ -59,3 +59,11 @@ export const persianAppInstallUrl = () => {
   if (hostname.startsWith('tichi.')) return `${protocol}//${host}/?install=1`;
   return `${protocol}//tichi.${host}/?install=1`;
 };
+
+/** Root URL of another app on a sibling subdomain, e.g. sisterAppUrl('lumio') on tichikids.ir -> https://lumio.tichikids.ir/ */
+export const sisterAppUrl = (sub: string) => {
+  if (typeof window === 'undefined') return '/';
+  const { protocol, host } = window.location;
+  const root = host.replace(/^(tichi|lumio)\./, '');
+  return `${protocol}//${sub}.${root}/`;
+};
