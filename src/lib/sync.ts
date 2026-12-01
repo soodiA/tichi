@@ -154,12 +154,54 @@ export function flushPendingSync(): Promise<void> {
     const pending = await db.progress.where('userId').equals(me.id).filter((p) => !!p.pendingSync).toArray();
     for (const p of pending) await syncProgressToCloud(p);
     const latest = useStore.getState().currentUser;
-    if (latest && latest.id === me.id) await syncProfileToCloud(latest);
+    if (latest && latest.id === me.id) await syncProfileToCloud(latest); // also adopts newer server streak/score
+    await reconcileProgress(me);
   })()
     .catch((e) => console.warn('[sync] pending sync will retry later', e))
     .finally(() => { flushing = null; });
   return flushing;
 }
+
+const better = (a: NodeProgress, b: NodeProgress) =>
+  (a.completed && !b.completed) || a.stars > b.stars || a.accuracy > b.accuracy || a.attempts > b.attempts;
+
+/**
+ * Two-way progress merge, for a child who plays on two devices. Pull the server's rows: wherever the server
+ * is ahead (a lesson finished on the other device), the device copy is updated; wherever this device is ahead
+ * or has a row the server lacks, it is uploaded. Per lesson the best result wins (stars, accuracy, attempts,
+ * completed) and the latest play time is kept.
+ */
+async function reconcileProgress(me: UserProfile): Promise<void> {
+  const res = await authedJson<{ profile: ServerProfile; progress: ServerProgress[] }>(me, '/api/v1/me');
+  const server = new Map((res.progress ?? []).map((p) => [p.node_id, toProgress(me.id, p)]));
+  const local = await db.progress.where('userId').equals(me.id).toArray();
+  let changed = false;
+  for (const l of local) {
+    const sv = server.get(l.nodeId);
+    if (!sv || better(l, sv)) await syncProgressToCloud({ ...l, pendingSync: true });
+  }
+  const localById = new Map(local.map((l) => [l.nodeId, l]));
+  for (const [nodeId, sv] of server) {
+    const l = localById.get(nodeId);
+    if (l && !better(sv, l)) continue;
+    const merged: NodeProgress = l
+      ? {
+          ...l,
+          completed: l.completed || sv.completed,
+          stars: Math.max(l.stars, sv.stars),
+          accuracy: Math.max(l.accuracy, sv.accuracy),
+          attempts: Math.max(l.attempts, sv.attempts),
+          completedAt: [l.completedAt, sv.completedAt].filter(Boolean).sort().pop(),
+        }
+      : sv;
+    await db.progress.put(merged);
+    changed = true;
+  }
+  if (changed) window.dispatchEvent(new Event(PROGRESS_UPDATED));
+}
+
+/** Fired when progress from another device was merged in, so open screens can reload it. */
+export const PROGRESS_UPDATED = 'tichi:progress-updated';
 
 /** Retry pending sync when the device comes back online, when the app is reopened, and every minute. */
 export function startBackgroundSync(): () => void {

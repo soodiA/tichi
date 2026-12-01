@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useStore, missedDays, STREAK_COST_PER_DAY } from '../store/useStore';
-import { syncProfileToCloud } from '../lib/sync';
+import { syncProfileToCloud, PROGRESS_UPDATED } from '../lib/sync';
 import StreakRecoveryModal from '../components/ui/StreakRecoveryModal';
 import { db } from '../db/db';
 import { loadCurriculum } from '../lib/curriculum';
@@ -47,7 +47,7 @@ const Home: React.FC = () => {
 
   useEffect(() => {
     if (!currentUser) return;
-    db.progress
+    const load = () => db.progress
       .where('userId')
       .equals(currentUser.id)
       .toArray()
@@ -56,6 +56,10 @@ const Home: React.FC = () => {
         rows.forEach((r) => { map[r.nodeId] = r; });
         setProgressMap(map);
       });
+    load();
+    // lessons finished on another device arrive via background sync
+    window.addEventListener(PROGRESS_UPDATED, load);
+    return () => window.removeEventListener(PROGRESS_UPDATED, load);
   }, [currentUser]);
 
   // Scroll to the node the user just came from

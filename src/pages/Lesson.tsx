@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useStore } from '../store/useStore';
+import { flushPendingSync } from '../lib/sync';
 import { db } from '../db/db';
 import { loadCurriculum, lastLoadWasFromCache } from '../lib/curriculum';
 import ProgressBar from '../components/ui/ProgressBar';
@@ -161,7 +162,9 @@ const Lesson: React.FC = () => {
           accuracy: 100,
           completedAt: new Date().toISOString(),
           attempts: 1,
+          pendingSync: true,
         });
+        void flushPendingSync();
       }
       navigate('/home');
     };
