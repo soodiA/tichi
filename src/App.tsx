@@ -13,7 +13,7 @@ import Profile from './pages/Profile';
 import Friends from './pages/Friends';
 import Leaderboard from './pages/Leaderboard';
 import { useStore } from './store/useStore';
-import { syncProfileToCloud } from './lib/sync';
+import { startBackgroundSync } from './lib/sync';
 import { LEADERBOARD_ENABLED } from './lib/features';
 import InstallSheet from './components/InstallSheet';
 
@@ -130,8 +130,8 @@ const App: React.FC = () => {
   React.useEffect(() => {
     // Sync the account that is actually signed in (not whichever profile happens to be first in the local DB,
     // which is the wrong one when two accounts were used on this device).
-    const me = useStore.getState().currentUser;
-    if (me) syncProfileToCloud(me).catch((e) => console.error('[sync] startup sync failed', e));
+    // flushPendingSync pushes that profile plus any lesson results saved while offline, and retries on reconnect.
+    return startBackgroundSync();
   }, []);
 
   return (

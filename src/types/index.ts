@@ -87,6 +87,8 @@ export interface NodeProgress {
   accuracy: number;        // 0–100
   completedAt?: string;
   attempts: number;
+  /** Saved on this device but not yet confirmed by the server (e.g. finished offline). */
+  pendingSync?: boolean;
 }
 
 export interface LessonSession {

@@ -120,7 +120,7 @@ export async function syncProfileToCloud(profile: UserProfile): Promise<void> {
 
 export async function syncProgressToCloud(progress: NodeProgress): Promise<void> {
   const me = useStore.getState().currentUser;
-  if (!me?.passwordHash) return;
+  if (!me?.passwordHash || me.id !== progress.userId) return;
   await authedJson(me, '/api/v1/me/progress', {
     method: 'PUT',
     body: {
@@ -132,6 +132,48 @@ export async function syncProgressToCloud(progress: NodeProgress): Promise<void>
       last_played_at: progress.completedAt ?? null,
     },
   });
+  // Clear the flag only if the row was not changed again while the request was in flight.
+  const cur = await db.progress.get([progress.nodeId, progress.userId]);
+  if (cur?.pendingSync && cur.attempts === progress.attempts && cur.completedAt === progress.completedAt) {
+    await db.progress.put({ ...cur, pendingSync: false });
+  }
+}
+
+/**
+ * Offline support: lesson results, streak and score are always saved on the device first (IndexedDB + the
+ * persisted store). This pushes whatever the server has not confirmed yet: every progress row still marked
+ * pendingSync, then the profile (streak/diamonds/score). Safe to call often; the server only moves game
+ * state forward, so an old copy never overwrites newer data from another device.
+ */
+let flushing: Promise<void> | null = null;
+export function flushPendingSync(): Promise<void> {
+  if (flushing) return flushing;
+  flushing = (async () => {
+    const me = useStore.getState().currentUser;
+    if (!me?.passwordHash || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+    const pending = await db.progress.where('userId').equals(me.id).filter((p) => !!p.pendingSync).toArray();
+    for (const p of pending) await syncProgressToCloud(p);
+    const latest = useStore.getState().currentUser;
+    if (latest && latest.id === me.id) await syncProfileToCloud(latest);
+  })()
+    .catch((e) => console.warn('[sync] pending sync will retry later', e))
+    .finally(() => { flushing = null; });
+  return flushing;
+}
+
+/** Retry pending sync when the device comes back online, when the app is reopened, and every minute. */
+export function startBackgroundSync(): () => void {
+  const run = () => { void flushPendingSync(); };
+  const onVisible = () => { if (document.visibilityState === 'visible') run(); };
+  window.addEventListener('online', run);
+  document.addEventListener('visibilitychange', onVisible);
+  const timer = window.setInterval(run, 60_000);
+  run();
+  return () => {
+    window.removeEventListener('online', run);
+    document.removeEventListener('visibilitychange', onVisible);
+    window.clearInterval(timer);
+  };
 }
 
 export async function recordQuestionResult(questionType: number, correct: boolean): Promise<void> {
@@ -206,7 +248,22 @@ export async function loginWithPassword(username: string, password: string): Pro
     const profile = toProfile(res.profile, stored);
     rememberSession(profile.id, res.token, profile.id);
     await db.profiles.put(profile);
-    for (const p of res.progress ?? []) await db.progress.put(toProgress(profile.id, p));
+    for (const p of res.progress ?? []) {
+      const server = toProgress(profile.id, p);
+      const local = await db.progress.get([server.nodeId, profile.id]);
+      // Keep results finished on this device but not uploaded yet; they go up with the next flush.
+      if (local?.pendingSync) {
+        await db.progress.put({
+          ...local,
+          completed: local.completed || server.completed,
+          stars: Math.max(local.stars, server.stars),
+          accuracy: Math.max(local.accuracy, server.accuracy),
+          attempts: Math.max(local.attempts, server.attempts),
+        });
+      } else {
+        await db.progress.put(server);
+      }
+    }
     return { status: 'ok', profile };
   } catch (e) {
     console.error('[sync] loginWithPassword failed', e);

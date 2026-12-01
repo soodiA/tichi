@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useStore } from '../store/useStore';
 import { db } from '../db/db';
-import { syncProfileToCloud, syncProgressToCloud } from '../lib/sync';
+import { flushPendingSync } from '../lib/sync';
 import Mascot from '../components/ui/Mascot';
 import { playSfx } from '../lib/sfx';
 import { starsForWrong, lessonPassed } from '../lib/stars';
@@ -125,7 +125,6 @@ const LessonCompleteInner: React.FC = () => {
     savedRef.current = true;
     addDiamonds(coinsEarned);
     incrementStreak();
-    const streaked = useStore.getState().currentUser ?? currentUser;
     // A replay never lowers what was already earned on this lesson.
     db.progress.get([nodeId, currentUser.id]).then((prev) => {
       const progress = {
@@ -134,10 +133,10 @@ const LessonCompleteInner: React.FC = () => {
         accuracy: Math.max(accuracy, prev?.accuracy ?? 0),
         completedAt: new Date().toISOString(),
         attempts: (prev?.attempts ?? 0) + 1,
+        pendingSync: true, // saved on the device first; flushPendingSync sends it now or once back online
       };
-      return db.progress.put(progress).then(() => syncProgressToCloud(progress));
-    }).catch((e) => console.error('[sync] progress sync failed', e));
-    syncProfileToCloud({ ...streaked, diamonds: currentUser.diamonds + coinsEarned, totalScore: currentUser.totalScore + coinsEarned }).catch((e) => console.error('[sync] lesson-complete profile sync failed', e));
+      return db.progress.put(progress);
+    }).then(() => flushPendingSync()).catch((e) => console.error('[sync] saving progress failed', e));
   }, []);
 
   if (failed) return null;

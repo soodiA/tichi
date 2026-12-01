@@ -349,8 +349,14 @@ func (s *Server) saveProgress(w http.ResponseWriter, r *http.Request, pid string
 	_, err := s.DB.Exec(r.Context(), `
 		INSERT INTO node_progress (user_id, node_id, stars, completed, best_accuracy, attempts, last_played_at)
 		VALUES ($1,$2,$3,$4,$5,$6,$7)
-		ON CONFLICT (user_id, node_id) DO UPDATE SET stars=EXCLUDED.stars, completed=EXCLUDED.completed,
-		  best_accuracy=EXCLUDED.best_accuracy, attempts=EXCLUDED.attempts, last_played_at=EXCLUDED.last_played_at,
+		ON CONFLICT (user_id, node_id) DO UPDATE SET
+		  -- Results can arrive late (a lesson finished offline is uploaded when the device reconnects) or twice
+		  -- (retry after a lost response), so progress only moves forward: never lose stars or completion.
+		  stars=GREATEST(node_progress.stars, EXCLUDED.stars),
+		  completed=node_progress.completed OR EXCLUDED.completed,
+		  best_accuracy=GREATEST(node_progress.best_accuracy, EXCLUDED.best_accuracy),
+		  attempts=GREATEST(node_progress.attempts, EXCLUDED.attempts),
+		  last_played_at=GREATEST(node_progress.last_played_at, EXCLUDED.last_played_at),
 		  updated_at=now(), is_deleted=FALSE, deleted_at=NULL`,
 		pid, in.NodeID, in.Stars, in.Completed, in.BestAccuracy, in.Attempts, in.LastPlayedAt)
 	if err != nil {

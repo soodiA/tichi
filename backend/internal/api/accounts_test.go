@@ -116,9 +116,14 @@ func TestAccountsLoginProgressFriends(t *testing.T) {
 			t.Fatalf("progress #%d: %d %s", i, rec.Code, rec.Body)
 		}
 	}
+	// a late upload of an older, worse result (finished offline on another device) never lowers progress
+	worse := map[string]any{"node_id": "node-a-1", "stars": 1, "completed": false, "best_accuracy": 40, "attempts": 1, "last_played_at": "2026-10-01T10:00:00Z"}
+	if rec := call(t, h, "PUT", "/api/v1/me/progress", worse, bearer(a.Token), nil); rec.Code != 204 {
+		t.Fatalf("progress worse: %d %s", rec.Code, rec.Body)
+	}
 	var me session
 	call(t, h, "GET", "/api/v1/me", nil, bearer(a.Token), &me)
-	if len(me.Progress) != 1 || me.Progress[0].Stars != 3 {
+	if len(me.Progress) != 1 || me.Progress[0].Stars != 3 || !me.Progress[0].Completed || me.Progress[0].BestAccuracy != 100 {
 		t.Fatalf("progress rows: %+v", me.Progress)
 	}
 	var meB session
