@@ -12,7 +12,6 @@ import LessonFailed from './pages/LessonFailed';
 import Profile from './pages/Profile';
 import Friends from './pages/Friends';
 import Leaderboard from './pages/Leaderboard';
-import { useStore } from './store/useStore';
 import { startBackgroundSync } from './lib/sync';
 import { LEADERBOARD_ENABLED } from './lib/features';
 import InstallSheet from './components/InstallSheet';
