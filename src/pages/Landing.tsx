@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import './landing.css';
-import { persianAppInstallUrl, sisterAppUrl } from '../lib/install';
+import { persianAppInstallUrl } from '../lib/install';
 
 // Public front door of tichikids.ir: pick a subject. Only the Persian app lives in this codebase.
 // Math and Kangaroo are "soon" until they are hosted on this domain: the air-gap guard
@@ -19,8 +19,9 @@ interface Subject {
 const SUBJECTS: Subject[] = [
   { key: 'persian', title: 'فارسی اول دبستان', hint: 'حروف، کلمه‌ها و داستان‌ها', img: '/landing/persian.png', action: { kind: 'route', to: '/start' } },
   { key: 'math', title: 'ریاضی اول دبستان', hint: 'عددها، شکل‌ها و بازی با ریاضی', img: '/landing/math.png', action: { kind: 'soon' } },
-  // Kangaroo is the Lumio app, served on lumio.<this domain> (built at runtime so no other host is hard-coded).
-  { key: 'kangaroo', title: 'کانگورو', hint: 'معماها و چالش‌های ریاضی', img: '/landing/kangaroo.png', action: { kind: 'link', href: sisterAppUrl('lumio') } },
+  // Kangaroo is the Lumio app on lumio.<this domain>. Parked as "soon" at the owner's request (2026-12-01);
+  // to reopen, import sisterAppUrl from '../lib/install' and set action: { kind: 'link', href: sisterAppUrl('lumio') }.
+  { key: 'kangaroo', title: 'کانگورو', hint: 'معماها و چالش‌های ریاضی', img: '/landing/kangaroo.png', action: { kind: 'soon' } },
 ];
 
 const Landing: React.FC = () => {
