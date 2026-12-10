@@ -4,6 +4,7 @@ import {
   getAdminKey, setAdminKey, listQuestionReports, setQuestionReportStatus,
   type QuestionReport,
 } from '../lib/reports';
+import AdminUsersPanel from '../components/AdminUsersPanel';
 
 const TOOLS: { path: string; icon: string; title: string; desc: string }[] = [
   { path: '/question-editor', icon: '✏️', title: 'ویرایش سوال‌ها', desc: 'ساخت و ویرایش سوال‌های هر درس' },
@@ -71,6 +72,7 @@ const Admin: React.FC = () => {
 
         {authed && (
           <>
+          <AdminUsersPanel adminKey={key} />
           <h2 className="text-lg font-bold text-violet-700 mb-3">ابزارها</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 mb-8">
             {TOOLS.map((t) => (

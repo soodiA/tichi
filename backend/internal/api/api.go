@@ -60,6 +60,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/admin/questions/{id}/swap/{other}", a(s.adminSwapQuestions))
 	mux.HandleFunc("POST /api/v1/admin/audio", a(s.adminUploadAudio))
 	mux.HandleFunc("GET /api/v1/admin/audio", a(s.adminListAudio))
+	mux.HandleFunc("GET /api/v1/admin/users", a(s.adminUsers))
 	mux.HandleFunc("GET /api/v1/admin/reports", a(s.adminListReports))
 	mux.HandleFunc("PUT /api/v1/admin/reports/{id}/status", a(s.adminSetReportStatus))
 	mux.HandleFunc("GET /api/v1/admin/audio-slots/{slot}", a(s.adminGetAudioSlot))

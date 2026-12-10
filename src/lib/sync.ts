@@ -103,6 +103,8 @@ export async function syncProfileToCloud(profile: UserProfile): Promise<void> {
           avatar_url: profile.avatarUrl ?? null,
           joined_at: profile.joinedAt,
           password_hash: profile.passwordHash,
+          school_name: profile.schoolName ?? null,
+          phone: profile.phone ?? null,
         },
       });
       rememberSession(profile.id, res.token, res.profile.id);

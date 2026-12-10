@@ -124,6 +124,8 @@ type registerReq struct {
 	AvatarURL    *string `json:"avatar_url"`
 	JoinedAt     *string `json:"joined_at"`
 	PasswordHash string  `json:"password_hash"`
+	SchoolName   *string `json:"school_name"`
+	Phone        *string `json:"phone"`
 }
 
 func (s *Server) register(w http.ResponseWriter, r *http.Request) {
@@ -147,9 +149,9 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	row := s.DB.QueryRow(r.Context(), `
-		INSERT INTO profiles (id, local_id, name, username, dob, avatar_url, joined_at, password_salt, password_hash)
-		VALUES ($1, $1, $2, $3, $4, $5, COALESCE($6::timestamptz, now()), $7, $8)
-		RETURNING `+profileCols, id, strings.TrimSpace(in.Name), in.Username, in.DOB, in.AvatarURL, in.JoinedAt, m[1], string(bc))
+		INSERT INTO profiles (id, local_id, name, username, dob, avatar_url, joined_at, password_salt, password_hash, school_name, phone)
+		VALUES ($1, $1, $2, $3, $4, $5, COALESCE($6::timestamptz, now()), $7, $8, $9, $10)
+		RETURNING `+profileCols, id, strings.TrimSpace(in.Name), in.Username, in.DOB, in.AvatarURL, in.JoinedAt, m[1], string(bc), optionalText(in.SchoolName, 100), optionalText(in.Phone, 20))
 	p, err := scanProfile(row)
 	if err != nil {
 		writeDBError(w, err)

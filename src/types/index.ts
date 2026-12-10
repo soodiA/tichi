@@ -63,6 +63,9 @@ export interface UserProfile {
   name: string;
   username: string;
   birthDate?: string;
+  /** Optional signup details; sent to the server once, at registration. */
+  schoolName?: string;
+  phone?: string;
   avatarUrl?: string;
   joinedAt: string;
   diamonds: number;

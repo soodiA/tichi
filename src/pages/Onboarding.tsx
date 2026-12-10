@@ -20,6 +20,8 @@ const Onboarding: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [birthDate, setBirthDate] = useState('');
+  const [schoolName, setSchoolName] = useState('');
+  const [phone, setPhone] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState(AVATARS[0]);
   const [errors, setErrors] = useState<{ name?: string; username?: string; password?: string }>({});
   const [loading, setLoading] = useState(false);
@@ -74,6 +76,8 @@ const Onboarding: React.FC = () => {
         name: name.trim(),
         username: normalizedUsername,
         birthDate: birthDate || undefined,
+        schoolName: schoolName.trim() || undefined,
+        phone: phone.trim() || undefined,
         avatarUrl: selectedAvatar,
         joinedAt: new Date().toISOString(),
         diamonds: 0,
@@ -194,6 +198,34 @@ const Onboarding: React.FC = () => {
           <div>
             <label className="block text-gray-700 font-bold mb-1 text-sm">تاریخ تولد (اختیاری)</label>
             <JalaliDatePicker value={birthDate} onChange={(iso) => setBirthDate(iso)} />
+          </div>
+
+          {/* School and phone: both optional */}
+          <div>
+            <label className="block text-gray-700 font-bold mb-1 text-sm">نام مدرسه (اختیاری)</label>
+            <input
+              type="text"
+              value={schoolName}
+              onChange={(e) => setSchoolName(e.target.value)}
+              maxLength={100}
+              className="w-full border-2 border-gray-200 rounded-2xl px-4 py-3 text-lg
+                         focus:outline-none focus:border-violet-500 transition-colors"
+              autoComplete="off"
+            />
+          </div>
+          <div>
+            <label className="block text-gray-700 font-bold mb-1 text-sm">شماره تلفن (اختیاری)</label>
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              maxLength={20}
+              placeholder="09123456789"
+              className="w-full border-2 border-gray-200 rounded-2xl px-4 py-3 text-lg
+                         focus:outline-none focus:border-violet-500 transition-colors"
+              dir="ltr"
+              autoComplete="tel"
+            />
           </div>
 
           <motion.button
