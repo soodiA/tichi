@@ -2,6 +2,10 @@
 <html lang="fa">
   <head>
     <meta charset="UTF-8" />
+    <!-- Signup and login need a secure context (Web Crypto), so never run the app over plain http. -->
+    <script>
+      if (location.protocol === 'http:' && /(^|\.)tichikids\.ir$/.test(location.hostname)) location.replace('https:' + location.href.slice(5));
+    </script>
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

@@ -25,6 +25,7 @@ const Onboarding: React.FC = () => {
   const [selectedAvatar, setSelectedAvatar] = useState(AVATARS[0]);
   const [errors, setErrors] = useState<{ name?: string; username?: string; password?: string }>({});
   const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const validate = () => {
     const errs: { name?: string; username?: string; password?: string } = {};
@@ -40,6 +41,7 @@ const Onboarding: React.FC = () => {
     e.preventDefault();
     if (!validate()) return;
     setLoading(true);
+    setSubmitError('');
     try {
       // Usernames are normalized to lowercase at write time so lookups are
       // effectively case-insensitive without needing `ilike`/`lower()` in
@@ -90,7 +92,9 @@ const Onboarding: React.FC = () => {
       setCurrentUser(profile);
       syncProfileToCloud(profile).catch((e) => console.error('[sync] onboarding sync failed', e));
       navigate('/home');
-    } catch {
+    } catch (err) {
+      console.error('[onboarding] signup failed', err);
+      setSubmitError('ثبت‌نام انجام نشد. اینترنت را بررسی کن و دوباره امتحان کن');
       setLoading(false);
     }
   };
@@ -227,6 +231,8 @@ const Onboarding: React.FC = () => {
               autoComplete="tel"
             />
           </div>
+
+          {submitError && <p className="text-red-500 text-sm text-center">{submitError}</p>}
 
           <motion.button
             type="submit"
